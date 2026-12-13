@@ -112,11 +112,12 @@ function ritaSvar() {
     $('#kolla').hidden = S.klar;
   } else {
     const puls = new Set(S.puls);
+    const svar = DL.svarFor(u); // 'flyter' | 'sjunker' (rattSvar is null for these questions)
     $('#bricka').innerHTML = ['flyter', 'sjunker'].map((key) => {
       const cls = ['bricka'];
       if (puls.has(key)) cls.push('puls');
-      if (S.klar && key === ratt) cls.push('ratt');
-      if (S.klar && key === S.vald && key !== ratt) cls.push('felkort');
+      if (S.klar && key === svar) cls.push('ratt');
+      if (S.klar && key === S.vald && key !== svar) cls.push('felkort');
       const art = key === 'flyter'
         ? `<svg viewBox="0 0 100 60" aria-hidden="true"><rect x="14" y="26" width="72" height="26" rx="4" fill="#CDE6F5"/><line x1="14" y1="26" x2="86" y2="26" stroke="#7FB2E5" stroke-width="2"/><rect x="34" y="8" width="32" height="30" rx="4" fill="#B45309"/><rect x="40" y="14" width="20" height="18" rx="3" fill="#D08A3A" opacity=".5"/></svg>`
         : `<svg viewBox="0 0 100 60" aria-hidden="true"><rect x="14" y="18" width="72" height="36" rx="4" fill="#CDE6F5"/><line x1="14" y1="18" x2="86" y2="18" stroke="#7FB2E5" stroke-width="2"/><rect x="38" y="35" width="24" height="18" rx="3" fill="#B45309"/><rect x="42" y="39" width="14" height="9" rx="2" fill="#D08A3A" opacity=".5"/><path d="M50 21 v8 M45.5 25.5 l4.5 4.5 4.5 -4.5" fill="none" stroke="#2F6FA8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -281,13 +282,15 @@ function init() {
     if (n === 1) svara('flyter');
     if (n === 2) svara('sjunker');
   });
-  /* vägledning: visa rätt svar efter 9 s stillhet */
+  /* vägledning: visa rätt svar efter 20 s stillhet (frågan tar själv 6–8 s att läsa upp, och eleven
+     behöver tid att räkna). Ett visat svar räknas som ledtråden efter två fel: ingen stjärna. */
   setInterval(() => {
     if (document.hidden || S.klar || S.lage !== 'spel') return;
     if (S.puls.length) return;
-    if (performance.now() - S.last < 9000) return;
+    if (performance.now() - S.last < 20000) return;
     const u = S.upp[S.i];
     if (!u) return; /* still on the start screen */
+    S.fel = Math.max(S.fel, 2);
     if (u.typ === 'flyt') { S.puls = [DL.svarFor(u)]; ritaSvar(); }
     else { S.ratt = DL.rattSvar(u); S.puls = ['ratt']; ritaScen(); ritaSvar(); }
     window.skolappar?.event('hint');
